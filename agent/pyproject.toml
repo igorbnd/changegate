@@ -1,0 +1,21 @@
+[project]
+name = "changegate-agent"
+version = "0.1.0"
+description = "On-prem agent for ChangeGate: reports infrastructure inventory to Jira and runs approved changes."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "kubernetes>=31",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+changegate-agent = "changegate_agent.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

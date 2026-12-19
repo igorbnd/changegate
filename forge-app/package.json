@@ -1,0 +1,20 @@
+{
+  "name": "changegate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ChangeGate: approval-gated change management for on-prem infrastructure (Atlassian Forge app)",
+  "main": "src/index.js",
+  "scripts": {
+    "lint": "forge lint",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  }
+}

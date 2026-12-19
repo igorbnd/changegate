@@ -1,0 +1,70 @@
+modules:
+  # ---------------------------------------------------------------------------
+  # Agent API: the single HTTPS endpoint the on-prem agent talks to.
+  # Forge does NOT authenticate web trigger URLs, so every request is verified
+  # in code with an HMAC signature (see src/backend/auth.js).
+  # ---------------------------------------------------------------------------
+  webtrigger:
+    - key: agent-api
+      function: agent-api-fn
+      urlFormat: v2
+      response:
+        type: dynamic
+
+  # ---------------------------------------------------------------------------
+  # Jira admin page: fleet overview + agent setup (UI Kit).
+  # ---------------------------------------------------------------------------
+  jira:adminPage:
+    - key: changegate-admin
+      title: ChangeGate
+      render: native
+      resource: admin-page
+      resolver:
+        function: resolver-fn
+
+  # ---------------------------------------------------------------------------
+  # Change request panel on the Jira issue: risk, plan, Approve / Reject and
+  # the execution log. Shown only on issues ChangeGate created (they carry the
+  # "changegate" issue property). Display conditions only hide the panel; the
+  # resolvers check permissions themselves.
+  # ---------------------------------------------------------------------------
+  jira:issueContext:
+    - key: changegate-change
+      title: ChangeGate
+      label: ChangeGate change
+      render: native
+      resource: issue-panel
+      resolver:
+        function: resolver-fn
+      displayConditions:
+        entityPropertyExists:
+          entity: issue
+          propertyKey: changegate
+
+  function:
+    - key: agent-api-fn
+      handler: index.agentApi
+    - key: resolver-fn
+      handler: index.resolver
+
+resources:
+  - key: admin-page
+    path: src/frontend/admin.jsx
+  - key: issue-panel
+    path: src/frontend/issue.jsx
+
+permissions:
+  scopes:
+    # Forge Key-Value Store (inventory, agent state, secrets).
+    - storage:app
+    # Permission checks (mypermissions), project list, issue types, transitions.
+    - read:jira-work
+    # Create change request issues, comment results, move them through the workflow.
+    - write:jira-work
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/354b717f-281a-4bd2-8f0a-cd87d80d567b
