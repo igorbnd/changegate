@@ -30,22 +30,43 @@ modules:
   # ---------------------------------------------------------------------------
   jira:issueContext:
     - key: changegate-change
-      title: ChangeGate
-      label: ChangeGate change
+      title: ChangeGate approval
+      label: ChangeGate approval
       render: native
       resource: issue-panel
       resolver:
         function: resolver-fn
+      # Jira shows this lozenge next to the label while the panel is
+      # collapsed, so "Awaiting approval" is visible without opening it.
+      dynamicProperties:
+        function: issue-status-fn
       displayConditions:
         entityPropertyExists:
           entity: issue
           propertyKey: changegate
+
+  # ---------------------------------------------------------------------------
+  # ChangeGate in Jira's main navigation (Apps menu): the same Fleet / Changes /
+  # Agent setup page as the admin page, so admins don't have to dig through
+  # settings. Resolvers still require Jira admin.
+  # ---------------------------------------------------------------------------
+  jira:globalPage:
+    - key: changegate-global
+      title: ChangeGate
+      render: native
+      resource: admin-page
+      resolver:
+        function: resolver-fn
+      displayConditions:
+        isAdmin: true
 
   function:
     - key: agent-api-fn
       handler: index.agentApi
     - key: resolver-fn
       handler: index.resolver
+    - key: issue-status-fn
+      handler: index.issueStatus
 
 resources:
   - key: admin-page

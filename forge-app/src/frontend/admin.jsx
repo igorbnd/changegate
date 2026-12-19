@@ -1,9 +1,13 @@
 /**
  * ChangeGate admin page (Jira settings > Apps > ChangeGate).
  *
- * Two tabs:
+ * Shown twice with the same code: as the Jira admin page (Settings > Apps)
+ * and as a global page in Jira's Apps menu.
+ *
+ * Three tabs:
  *   Fleet       - everything the on-prem agents reported, with available
  *                 updates and a "Propose" button that opens a change request.
+ *   Changes     - every change request and where it stands.
  *   Agent setup - the agent endpoint URL, the signing secret and the Jira
  *                 project change requests are created in.
  *
@@ -99,7 +103,7 @@ function FleetTab({ fleet, onRefresh }) {
     setNotice(null);
     try {
       const { issueKey, risk } = await invoke('proposeChange', { assetId });
-      setNotice({ appearance: 'success', title: `Created ${issueKey}`, text: `Risk: ${risk}. Approve it in the ChangeGate panel on the issue.`, issueKey });
+      setNotice({ appearance: 'success', title: `Created ${issueKey}`, text: `Risk: ${risk}. Approve it in the "ChangeGate approval" panel at the bottom of the issue's right-hand column.`, issueKey });
       onRefresh();
     } catch (e) {
       setNotice({ appearance: 'error', title: 'Could not propose the change', text: e.message });
@@ -182,6 +186,75 @@ function FleetTab({ fleet, onRefresh }) {
         </SectionMessage>
       )}
       <DynamicTable head={head} rows={rows} rowsPerPage={25} defaultSortKey="kind" />
+    </Stack>
+  );
+}
+
+const STATUS_LOZENGE = {
+  proposed: { label: 'awaiting approval', appearance: 'new' },
+  approved: { label: 'approved', appearance: 'inprogress' },
+  executing: { label: 'running', appearance: 'inprogress' },
+  succeeded: { label: 'applied', appearance: 'success' },
+  failed: { label: 'failed', appearance: 'removed' },
+  rolled_back: { label: 'rolled back', appearance: 'moved' },
+  rejected: { label: 'rejected', appearance: 'default' },
+};
+
+function ChangesTab() {
+  const [changes, setChanges] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    invoke('listChanges').then(setChanges).catch((e) => setError(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  if (error) return <SectionMessage appearance="error" title="Could not load changes"><Text>{error}</Text></SectionMessage>;
+  if (!changes) return <Spinner label="Loading changes" />;
+  if (changes.length === 0) {
+    return <EmptyState header="No change requests yet" description="Use Propose on the Fleet tab to create one." />;
+  }
+
+  const head = {
+    cells: [
+      { key: 'issue', content: 'Issue' },
+      { key: 'asset', content: 'Asset' },
+      { key: 'versions', content: 'Change' },
+      { key: 'risk', content: 'Risk' },
+      { key: 'status', content: 'Status' },
+      { key: 'updated', content: 'Updated' },
+    ],
+  };
+  const rows = changes.map((c) => {
+    const status = STATUS_LOZENGE[c.status] ?? { label: c.status, appearance: 'default' };
+    return {
+      key: c.id,
+      cells: [
+        {
+          key: 'issue',
+          content: (
+            <Button appearance="link" spacing="none" onClick={() => router.navigate(`/browse/${c.issueKey}`)}>
+              {c.issueKey}
+            </Button>
+          ),
+        },
+        { key: 'asset', content: c.assetLabel },
+        { key: 'versions', content: <Text><Code>{c.fromVersion ?? '?'}</Code> → <Code>{c.toVersion}</Code></Text> },
+        { key: 'risk', content: <Lozenge appearance={RISK_APPEARANCE[c.risk]}>{c.risk}</Lozenge> },
+        { key: 'status', content: <Lozenge appearance={status.appearance}>{status.label}</Lozenge> },
+        { key: 'updated', content: ago(c.updatedAt) },
+      ],
+    };
+  });
+
+  return (
+    <Stack space="space.200">
+      <Inline spread="space-between" alignBlock="center">
+        <Text>Each change is a Jira issue. Approve or reject it in the issue's "ChangeGate approval" panel.</Text>
+        <Button onClick={load}>Refresh</Button>
+      </Inline>
+      <DynamicTable head={head} rows={rows} rowsPerPage={25} />
     </Stack>
   );
 }
@@ -326,10 +399,14 @@ function App() {
       <Tabs id="changegate-tabs">
         <TabList>
           <Tab>Fleet</Tab>
+          <Tab>Changes</Tab>
           <Tab>Agent setup</Tab>
         </TabList>
         <TabPanel>
           <Box paddingBlock="space.200"><FleetTab fleet={fleet} onRefresh={load} /></Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlock="space.200"><ChangesTab /></Box>
         </TabPanel>
         <TabPanel>
           <Box paddingBlock="space.200"><SetupTab /></Box>

@@ -13,3 +13,7 @@ __pycache__/
 .github/
 .vscode/
 .mcp.json
+
+# Instructions for AI coding assistants: kept local
+CLAUDE.md
+AGENTS.md

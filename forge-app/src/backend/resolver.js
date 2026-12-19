@@ -9,7 +9,7 @@
 import Resolver from '@forge/resolver';
 import api, { route, webTrigger } from '@forge/api';
 import crypto from 'node:crypto';
-import { listAgents, listAssets, setAgentSecret, getAgentSecret, getChange, getConfig, saveConfig } from './store';
+import { listAgents, listAssets, listChanges, setAgentSecret, getAgentSecret, getChange, getConfig, saveConfig } from './store';
 import { decideChange, openChangesByAsset, permissionsFor, proposeChange } from './changes';
 import { listProjectsAsUser, myPermissions } from './jira';
 
@@ -83,6 +83,23 @@ resolver.define('saveSettings', async ({ payload }) => {
 /* ------------------------------------------------------------------------ */
 /* Change requests                                                          */
 /* ------------------------------------------------------------------------ */
+
+/** Every change request, newest first, for the Changes tab. */
+resolver.define('listChanges', async () => {
+  await requireJiraAdmin();
+  const changes = await listChanges();
+  changes.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+  return changes.map((c) => ({
+    id: c.id,
+    issueKey: c.issueKey,
+    assetLabel: c.assetLabel,
+    fromVersion: c.fromVersion,
+    toVersion: c.toVersion,
+    risk: c.risk.level,
+    status: c.status,
+    updatedAt: c.updatedAt,
+  }));
+});
 
 /** Create a Jira change request for an asset's available update. */
 resolver.define('proposeChange', async ({ payload, context }) => {

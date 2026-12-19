@@ -40,6 +40,13 @@ const RISK_LABEL = { low: 'LOW', medium: 'MEDIUM', high: 'HIGH' };
 /** Issue description for a new change request. */
 export function changeDescription(change) {
   return doc(
+    // Jira puts app panels at the bottom of the right-hand column, collapsed,
+    // so say where to approve at the top of the description.
+    {
+      type: 'panel',
+      attrs: { panelType: 'info' },
+      content: [paragraph(strong('To approve or reject: '), text('open the "ChangeGate approval" panel at the bottom of the right-hand column of this issue.'))],
+    },
     paragraph(
       text('ChangeGate proposes updating '),
       strong(change.assetLabel),
@@ -55,7 +62,7 @@ export function changeDescription(change) {
     heading(3, 'Plan'),
     orderedList(change.plan),
     paragraph(
-      text('Nothing runs until this change is approved in the ChangeGate panel on this issue. The agent '),
+      text('Nothing runs until this change is approved in the ChangeGate approval panel. The agent '),
       code(change.agentId),
       text(' then applies it and reports the result here.'),
     ),
