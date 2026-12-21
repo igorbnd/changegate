@@ -1,7 +1,7 @@
 # ChangeGate agent
 
 Python agent that runs on your network, reports infrastructure inventory to the
-ChangeGate Forge app in Jira, and (later) carries out approved changes. It only
+ChangeGate Forge app in Jira, and carries out changes once they are approved in Jira. It only
 makes outbound HTTPS requests; nothing needs to be exposed to the internet.
 
 ```bash
@@ -12,3 +12,5 @@ export CHANGEGATE_URL=... CHANGEGATE_SECRET=...    # from Jira > Apps > ChangeGa
 .venv/bin/changegate-agent run --once
 .venv/bin/pytest
 ```
+
+See the [main README](../README.md) for the full walkthrough.
