@@ -11,6 +11,8 @@ Homelabs and small on-prem setups (Proxmox, k3s) collect updates faster than any
 3. **Approve.** An admin approves or rejects the change in the ChangeGate panel on the issue. The decision is recorded on the issue as a comment.
 4. **Execute.** The agent picks up approved changes. It checks that nothing changed since the approval, records a rollback point, applies the update and runs a health check. If the health check fails, it **rolls back automatically**. Every step is posted to the issue, and successful changes move to Done.
 
+**Status:** the full loop runs today on the agent's built-in simulated fleet (a Proxmox host, VMs and a k3s cluster), which is how you can test it. Against a real Kubernetes cluster, the agent currently reports your nodes and workloads read-only. It doesn't look up new versions yet, so nothing can be proposed for a real cluster until that lands. See [Using it with a real cluster](#using-it-with-a-real-cluster).
+
 Built on [Atlassian Forge](https://developer.atlassian.com/platform/forge/) for Jira Cloud (Codegeist 2026, Apps for Software Teams).
 
 ---
@@ -100,13 +102,13 @@ Without `--simulate`, the agent reads your cluster through `~/.kube/config`, or 
 
 Inventory is read-only (`get`/`list` on Deployments, StatefulSets, DaemonSets and Nodes). It also detects how each workload is managed (ArgoCD, Helm or kubectl), because that decides how an update may be applied.
 
-**What live mode applies today:** image updates of **kubectl-managed Deployments and DaemonSets**, with a rollout health check and automatic rollback to the previous image. Everything else is refused, and the reason is posted to the issue:
+**What the live executor can apply:** image updates of **kubectl-managed Deployments and DaemonSets**, with a rollout health check and automatic rollback to the previous image. Everything else is refused, and the reason is posted to the issue:
 
 - **ArgoCD-managed workloads** must be changed in git; patching them would be reverted by ArgoCD.
 - **Stateful workloads** need a volume snapshot first.
 - **Nodes, VMs and hypervisors** are supported in the simulated fleet only.
 
-Live mode also does not look for new versions yet: registry lookups are on the roadmap. In the simulated fleet, the agent reports the available versions itself.
+Live mode does not look for new versions yet, so a real cluster has no updates to propose and the executor can't be triggered from Jira yet. Registry lookups are the next step. In the simulated fleet, the agent reports the available versions itself.
 
 ## Security
 
