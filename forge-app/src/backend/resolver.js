@@ -26,13 +26,14 @@ async function requireJiraAdmin() {
 /** Fleet overview for the admin page. */
 resolver.define('getFleet', async () => {
   await requireJiraAdmin();
-  const [assets, agents, openChanges, config] = await Promise.all([listAssets(), listAgents(), openChangesByAsset(), getConfig()]);
+  const [assets, agents, openChanges, config, secret] = await Promise.all([listAssets(), listAgents(), openChangesByAsset(), getConfig(), getAgentSecret()]);
   assets.sort((a, b) => `${a.kind}${a.namespace ?? ''}${a.name}`.localeCompare(`${b.kind}${b.namespace ?? ''}${b.name}`));
   // Only what the table needs from each open change.
   const changes = Object.fromEntries(
     Object.entries(openChanges).map(([assetId, c]) => [assetId, { issueKey: c.issueKey, status: c.status, risk: c.risk.level }]),
   );
-  return { assets, agents, changes, hasProject: Boolean(config.projectId) };
+  // hasSecret / hasProject drive the "Getting started" checklist; never the secret itself.
+  return { assets, agents, changes, hasProject: Boolean(config.projectId), hasSecret: Boolean(secret) };
 });
 
 /** Connection details the agent needs. Never returns the secret itself. */

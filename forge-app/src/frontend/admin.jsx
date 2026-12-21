@@ -92,7 +92,7 @@ function ago(iso) {
   return `${Math.round(seconds / 86400)} d ago`;
 }
 
-function FleetTab({ fleet, onRefresh }) {
+function FleetTab({ fleet, onRefresh, onOpenSetup }) {
   const [proposing, setProposing] = useState(false);
   const [notice, setNotice] = useState(null);
 
@@ -114,10 +114,16 @@ function FleetTab({ fleet, onRefresh }) {
 
   if (fleet.agents.length === 0) {
     return (
-      <EmptyState
-        header="No agent has reported yet"
-        description="Open the Agent setup tab, generate a secret and start the ChangeGate agent on your network."
-      />
+      <Stack space="space.100" alignInline="center">
+        <EmptyState
+          header="No agent has reported yet"
+          description="Generate a secret, choose a Jira project and start the ChangeGate agent. The setup steps tell you how."
+        />
+        <Inline space="space.100">
+          <Button appearance="primary" onClick={onOpenSetup}>Open the setup steps</Button>
+          <Button onClick={onRefresh}>Refresh</Button>
+        </Inline>
+      </Stack>
     );
   }
 
@@ -259,7 +265,7 @@ function ChangesTab() {
   );
 }
 
-function ChangeSettings() {
+function ChangeSettings({ onChanged }) {
   const [settings, setSettings] = useState(null);
   const [projectId, setProjectId] = useState(null);
   const [secondApprover, setSecondApprover] = useState(false);
@@ -284,6 +290,7 @@ function ChangeSettings() {
       const { config } = await invoke('saveSettings', { projectId, requireSecondApprover: secondApprover });
       setSettings((s) => ({ ...s, config }));
       setStatus({ appearance: 'success', text: `Change requests will be created in ${config.projectName}.` });
+      onChanged?.();
     } catch (e) {
       setStatus({ appearance: 'error', text: e.message });
     }
@@ -314,7 +321,7 @@ function ChangeSettings() {
   );
 }
 
-function SetupTab() {
+function SetupTab({ onChanged }) {
   const [setup, setSetup] = useState(null);
   const [newSecret, setNewSecret] = useState(null);
   const [error, setError] = useState(null);
@@ -331,6 +338,7 @@ function SetupTab() {
       const { secret } = await invoke('rotateAgentSecret');
       setNewSecret(secret);
       setSetup((s) => ({ ...s, hasSecret: true }));
+      onChanged?.();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -365,7 +373,7 @@ function SetupTab() {
       </Box>
 
       <Heading size="small">3. Change requests</Heading>
-      <ChangeSettings />
+      <ChangeSettings onChanged={onChanged} />
 
       <Heading size="small">4. Run the agent</Heading>
       <CodeBlock
@@ -381,9 +389,41 @@ function SetupTab() {
   );
 }
 
+const TAB = { fleet: 0, changes: 1, setup: 2 };
+
+/**
+ * First-run checklist shown above the tabs until ChangeGate is fully set up,
+ * so a new admin (or a judge on a fresh site) always sees what to do next.
+ */
+function GettingStarted({ fleet, onOpenSetup, onRefresh }) {
+  const steps = [
+    { done: fleet.hasSecret, text: 'Generate the agent signing secret (Agent setup, step 2)' },
+    { done: fleet.hasProject, text: 'Choose the Jira project for change requests (Agent setup, step 3)' },
+    { done: fleet.agents.length > 0, text: 'Start the agent: changegate-agent --simulate run works without any infrastructure (Agent setup, step 4)' },
+  ];
+  if (steps.every((s) => s.done)) return null;
+  return (
+    <SectionMessage appearance="discovery" title="Getting started">
+      <Stack space="space.100">
+        {steps.map((s, i) => (
+          <Text key={i}>
+            {s.done ? '✅' : '⬜'} {`${i + 1}. ${s.text}`}
+          </Text>
+        ))}
+        <Inline space="space.100">
+          <Button appearance="primary" onClick={onOpenSetup}>Go to Agent setup</Button>
+          <Button onClick={onRefresh}>Check again</Button>
+        </Inline>
+      </Stack>
+    </SectionMessage>
+  );
+}
+
 function App() {
   const [fleet, setFleet] = useState(null);
   const [error, setError] = useState(null);
+  const [tab, setTab] = useState(TAB.fleet);
+  const [chosenTab, setChosenTab] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -391,25 +431,35 @@ function App() {
   }, []);
   useEffect(load, [load]);
 
+  // On a fresh install, open on the setup steps instead of an empty fleet.
+  useEffect(() => {
+    if (fleet && !chosenTab) {
+      setChosenTab(true);
+      if (!fleet.hasSecret || !fleet.hasProject || fleet.agents.length === 0) setTab(TAB.setup);
+    }
+  }, [fleet, chosenTab]);
+  const openSetup = () => setTab(TAB.setup);
+
   return (
     <Stack space="space.300">
       {/* Jira already shows the app title above the page, so no heading here. */}
       <Text>Approval-gated updates for your on-prem infrastructure.</Text>
       {error && <SectionMessage appearance="error" title="Could not load fleet"><Text>{error}</Text></SectionMessage>}
-      <Tabs id="changegate-tabs">
+      {fleet && <GettingStarted fleet={fleet} onOpenSetup={openSetup} onRefresh={load} />}
+      <Tabs id="changegate-tabs" selected={tab} onChange={(index) => setTab(index)}>
         <TabList>
           <Tab>Fleet</Tab>
           <Tab>Changes</Tab>
           <Tab>Agent setup</Tab>
         </TabList>
         <TabPanel>
-          <Box paddingBlock="space.200"><FleetTab fleet={fleet} onRefresh={load} /></Box>
+          <Box paddingBlock="space.200"><FleetTab fleet={fleet} onRefresh={load} onOpenSetup={openSetup} /></Box>
         </TabPanel>
         <TabPanel>
           <Box paddingBlock="space.200"><ChangesTab /></Box>
         </TabPanel>
         <TabPanel>
-          <Box paddingBlock="space.200"><SetupTab /></Box>
+          <Box paddingBlock="space.200"><SetupTab onChanged={load} /></Box>
         </TabPanel>
       </Tabs>
     </Stack>
