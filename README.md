@@ -2,6 +2,8 @@
 
 **Approval-gated updates for on-prem infrastructure, managed from Jira.**
 
+▶️ **[Watch the demo video](https://youtu.be/7vyf2UsJN3I)** (3½ minutes)
+
 Homelabs and small on-prem setups (Proxmox, k3s) collect updates faster than anyone applies them: container images, k3s releases and OS packages. Applying them by hand is risky, and nobody remembers who changed what. ChangeGate turns every update into a Jira change request with a risk assessment, waits for a human to approve it, and then has an agent on your network apply it safely and report back:
 
 1. **Discover.** A small agent on your network reports your servers, VMs and Kubernetes workloads, and which of them have updates available. It only makes outbound HTTPS calls, so nothing on your network has to be exposed.
